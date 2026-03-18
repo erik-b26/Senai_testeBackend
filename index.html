@@ -3,57 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teste API Dinos</title>
+    <title>Trunfo Dino</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <h1>Teste das Rotas da API de Dinos</h1>
-    
-    <div id="form-container">
-        <h2>Adicionar/Editar Dino</h2>
-        <form id="dino-form">
-            <input type="hidden" id="dino-id">
-            <label for="nome">Nome:</label>
-            <input type="text" id="nome" required>
-            
-            <label for="altura">Altura:</label>
-            <input type="number" id="altura" step="0.01" required>
-            
-            <label for="comprimento">Comprimento:</label>
-            <input type="number" id="comprimento" step="0.01" required>
-            
-            <label for="peso">Peso:</label>
-            <input type="number" id="peso" step="0.01" required>
-            
-            <label for="velocidade">Velocidade:</label>
-            <input type="number" id="velocidade" required>
-            
-            <label for="agilidade">Agilidade:</label>
-            <input type="number" id="agilidade" required>
-            
-            <label for="longevidade">Longevidade:</label>
-            <input type="number" id="longevidade" required>
-            
-            <label for="numero_magico">Número Mágico:</label>
-            <input type="number" id="numero_magico" required>
-            
-            <button type="submit" id="submit-btn">Adicionar Dino</button>
-            <button type="button" id="cancel-btn" style="display:none;">Cancelar</button>
-        </form>
+    <div id="app">
+        <section id="setup-screen" class="screen">
+            <h1>Trunfo Dino</h1>
+            <form id="setup-form">
+                <div class="form-row">
+                    <label for="player1">Nome do Player 1</label>
+                    <input id="player1" type="text" required placeholder="Ex: Alice">
+                </div>
+                <div class="form-row">
+                    <label for="player2">Nome do Player 2</label>
+                    <input id="player2" type="text" required placeholder="Ex: Bob">
+                </div>
+                <div class="form-row">
+                    <label for="card-count">Quantidade de cartas (total)</label>
+                    <input id="card-count" type="number" min="2" step="2" value="10" required>
+                </div>
+                <div class="form-row">
+                    <label>Seleção de cartas</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="deckType" value="random" checked> Aleatórias</label>
+                        <label><input type="radio" name="deckType" value="top"> Mais famosas</label>
+                    </div>
+                </div>
+                <button type="submit" class="primary">Começar jogo</button>
+            </form>
+            <p class="hint">O número de cartas será dividido entre os dois jogadores.</p>
+            <div id="setup-error" class="error"></div>
+        </section>
+
+        <section id="game-screen" class="screen hidden">
+            <header class="game-header">
+                <div class="player-info" id="player1-info">
+                    <h2 id="player1-name">Player 1</h2>
+                    <p>Cartas: <span id="player1-count">0</span></p>
+                </div>
+                <div class="turn-info">
+                    <p>Turno de <strong id="turn-name"></strong></p>
+                    <p id="round-result" class="result"></p>
+                </div>
+                <div class="player-info" id="player2-info">
+                    <h2 id="player2-name">Player 2</h2>
+                    <p>Cartas: <span id="player2-count">0</span></p>
+                </div>
+            </header>
+
+            <main class="board">
+                <div class="card-slot" id="card-1">
+                    <h3>Jogador 1</h3>
+                    <div class="card" id="card-player1"></div>
+                </div>
+                <div class="versus">VS</div>
+                <div class="card-slot" id="card-2">
+                    <h3>Jogador 2</h3>
+                    <div class="card" id="card-player2"></div>
+                </div>
+            </main>
+
+            <div class="controls">
+                <button id="next-btn" class="primary hidden">Próxima rodada</button>
+                <button id="back-btn" class="secondary hidden">Voltar</button>
+                <button id="restart-btn" class="secondary hidden">Reiniciar</button>
+            </div>
+        </section>
     </div>
-    
-    <div id="search-container">
-        <h2>Buscar Dino por ID</h2>
-        <input type="number" id="search-id" placeholder="ID do Dino">
-        <button id="search-btn">Buscar</button>
-        <div id="search-result"></div>
-    </div>
-    
-    <div id="dinos-container">
-        <h2>Lista de Dinos</h2>
-        <div id="dinos-list"></div>
-    </div>
-    
+
     <script src="script.js"></script>
 </body>
 </html>

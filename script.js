@@ -1,198 +1,248 @@
 const API_BASE = 'http://localhost:3000';
 
+const ATTRIBUTES = [
+    { key: 'altura', label: 'Altura' },
+    { key: 'comprimento', label: 'Comprimento' },
+    { key: 'peso', label: 'Peso' },
+    { key: 'velocidade', label: 'Velocidade' },
+    { key: 'agilidade', label: 'Agilidade' },
+    { key: 'longevidade', label: 'Longevidade' },
+    { key: 'numero_magico', label: 'Número Mágico' },
+    { key: 'fama', label: 'Fama' },
+];
+
+const state = {
+    players: [],
+    turn: 0,
+    pot: [],
+    phase: 'setup',
+    deckType: 'random',
+    lastBattle: null,
+};
+
 document.addEventListener('DOMContentLoaded', () => {
-    loadDinos();
-    
-    const form = document.getElementById('dino-form');
-    const cancelBtn = document.getElementById('cancel-btn');
-    const searchBtn = document.getElementById('search-btn');
-    
-    form.addEventListener('submit', handleFormSubmit);
-    cancelBtn.addEventListener('click', cancelEdit);
-    searchBtn.addEventListener('click', searchDino);
+    const setupForm = document.getElementById('setup-form');
+    const nextBtn = document.getElementById('next-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const backBtn = document.getElementById('back-btn');
+
+    setupForm.addEventListener('submit', handleSetup);
+    nextBtn.addEventListener('click', nextRound);
+    restartBtn.addEventListener('click', resetGame);
+    backBtn.addEventListener('click', resetGame);
 });
 
-async function loadDinos() {
-    try {
-        const response = await fetch(`${API_BASE}/dinos`);
-        const dinos = await response.json();
-        displayDinos(dinos);
-    } catch (error) {
-        console.error('Erro ao carregar dinos:', error);
-    }
-}
-
-function displayDinos(dinos) {
-    const container = document.getElementById('dinos-list');
-    container.innerHTML = '';
-    
-    dinos.forEach(dino => {
-        const card = createDinoCard(dino);
-        container.appendChild(card);
-    });
-}
-
-function createDinoCard(dino) {
-    const card = document.createElement('div');
-    card.className = 'dino-card';
-    
-    card.innerHTML = `
-        <h3>${dino.nome}</h3>
-        <p><strong>ID:</strong> ${dino.id_dino}</p>
-        <p><strong>Altura:</strong> ${dino.altura}m</p>
-        <p><strong>Comprimento:</strong> ${dino.comprimento}m</p>
-        <p><strong>Peso:</strong> ${dino.peso}kg</p>
-        <p><strong>Velocidade:</strong> ${dino.velocidade}</p>
-        <p><strong>Agilidade:</strong> ${dino.agilidade}</p>
-        <p><strong>Longevidade:</strong> ${dino.longevidade} anos</p>
-        <p><strong>Número Mágico:</strong> ${dino.numero_magico}</p>
-        <div class="actions">
-            <button class="edit-btn" onclick="editDino(${dino.id_dino})">Editar</button>
-            <button class="delete-btn" onclick="deleteDino(${dino.id_dino})">Deletar</button>
-        </div>
-    `;
-    
-    return card;
-}
-
-function handleFormSubmit(event) {
+function handleSetup(event) {
     event.preventDefault();
-    
-    const id = document.getElementById('dino-id').value;
-    const nome = document.getElementById('nome').value;
-    const altura = parseFloat(document.getElementById('altura').value);
-    const comprimento = parseFloat(document.getElementById('comprimento').value);
-    const peso = parseFloat(document.getElementById('peso').value);
-    const velocidade = parseInt(document.getElementById('velocidade').value);
-    const agilidade = parseInt(document.getElementById('agilidade').value);
-    const longevidade = parseInt(document.getElementById('longevidade').value);
-    const numero_magico = parseInt(document.getElementById('numero_magico').value);
-    const imagem = ''; // Ignorando imagem por enquanto
-    
-    const dinoData = { nome, altura, comprimento, peso, velocidade, agilidade, longevidade, numero_magico, imagem };
-    
-    if (id) {
-        updateDino(id, dinoData);
-    } else {
-        addDino(dinoData);
+    const player1 = document.getElementById('player1').value.trim();
+    const player2 = document.getElementById('player2').value.trim();
+    const cardCount = parseInt(document.getElementById('card-count').value, 10);
+    const deckType = document.querySelector('input[name="deckType"]:checked').value;
+    const errorEl = document.getElementById('setup-error');
+
+    errorEl.textContent = '';
+
+    if (!player1 || !player2) {
+        errorEl.textContent = 'Informe os nomes dos dois players.';
+        return;
     }
+
+    if (!cardCount || cardCount < 2) {
+        errorEl.textContent = 'Informe uma quantidade válida de cartas (mínimo 2).';
+        return;
+    }
+
+    state.deckType = deckType;
+    startGame(player1, player2, cardCount);
 }
 
-async function addDino(dinoData) {
-    try {
-        const response = await fetch(`${API_BASE}/dinos`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dinoData)
-        });
-        
-        if (response.ok) {
-            loadDinos();
-            resetForm();
-        } else {
-            console.error('Erro ao adicionar dino');
-        }
-    } catch (error) {
-        console.error('Erro ao adicionar dino:', error);
-    }
-}
+function startGame(player1, player2, totalCards) {
+    const url = state.deckType === 'top'
+        ? `${API_BASE}/dinos/top/fama/${totalCards}`
+        : `${API_BASE}/dinos/random/${totalCards}`;
 
-async function updateDino(id, dinoData) {
-    try {
-        const response = await fetch(`${API_BASE}/dinos/${id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dinoData)
-        });
-        
-        if (response.ok) {
-            loadDinos();
-            resetForm();
-        } else {
-            console.error('Erro ao atualizar dino');
-        }
-    } catch (error) {
-        console.error('Erro ao atualizar dino:', error);
-    }
-}
-
-function editDino(id) {
-    fetch(`${API_BASE}/dinos/${id}`)
-        .then(response => response.json())
-        .then(dino => {
-            document.getElementById('dino-id').value = dino.id_dino;
-            document.getElementById('nome').value = dino.nome;
-            document.getElementById('altura').value = dino.altura;
-            document.getElementById('comprimento').value = dino.comprimento;
-            document.getElementById('peso').value = dino.peso;
-            document.getElementById('velocidade').value = dino.velocidade;
-            document.getElementById('agilidade').value = dino.agilidade;
-            document.getElementById('longevidade').value = dino.longevidade;
-            document.getElementById('numero_magico').value = dino.numero_magico;
-            
-            document.getElementById('submit-btn').textContent = 'Atualizar Dino';
-            document.getElementById('cancel-btn').style.display = 'inline-block';
+    fetch(url)
+        .then((res) => {
+            if (!res.ok) throw new Error('Falha ao obter cartas');
+            return res.json();
         })
-        .catch(error => console.error('Erro ao buscar dino para edição:', error));
+        .then((cards) => {
+            const half = Math.ceil(cards.length / 2);
+            const deck1 = cards.slice(0, half);
+            const deck2 = cards.slice(half);
+
+            state.players = [
+                { name: player1, deck: deck1 },
+                { name: player2, deck: deck2 },
+            ];
+            state.turn = 0;
+            state.pot = [];
+            state.phase = 'choose';
+            state.lastBattle = null;
+
+            showGameScreen();
+            render();
+        })
+        .catch((err) => {
+            document.getElementById('setup-error').textContent = 'Erro ao carregar cartas. Verifique se o backend está rodando.';
+            console.error(err);
+        });
 }
 
-function cancelEdit() {
-    resetForm();
+function showGameScreen() {
+    document.getElementById('setup-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
 }
 
-function resetForm() {
-    document.getElementById('dino-form').reset();
-    document.getElementById('dino-id').value = '';
-    document.getElementById('submit-btn').textContent = 'Adicionar Dino';
-    document.getElementById('cancel-btn').style.display = 'none';
+function resetGame() {
+    state.players = [];
+    state.turn = 0;
+    state.pot = [];
+    state.phase = 'setup';
+    state.lastBattle = null;
+
+    document.getElementById('setup-screen').classList.remove('hidden');
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('setup-error').textContent = '';
+    document.getElementById('setup-form').reset();
+    document.getElementById('card-count').value = 10;
 }
 
-async function deleteDino(id) {
-    if (confirm('Tem certeza que deseja deletar este dino?')) {
-        try {
-            const response = await fetch(`${API_BASE}/dinos/${id}`, {
-                method: 'DELETE'
-            });
-            
-            if (response.ok) {
-                loadDinos();
-            } else {
-                console.error('Erro ao deletar dino');
-            }
-        } catch (error) {
-            console.error('Erro ao deletar dino:', error);
-        }
+function render() {
+    const player1 = state.players[0];
+    const player2 = state.players[1];
+    const current = state.players[state.turn];
+    const opponent = state.players[1 - state.turn];
+
+    document.getElementById('player1-name').textContent = player1.name;
+    document.getElementById('player2-name').textContent = player2.name;
+    document.getElementById('player1-count').textContent = player1.deck.length;
+    document.getElementById('player2-count').textContent = player2.deck.length;
+    document.getElementById('turn-name').textContent = current.name;
+
+    const resultEl = document.getElementById('round-result');
+    resultEl.textContent = state.lastBattle ? state.lastBattle.message : '';
+
+    const nextBtn = document.getElementById('next-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const backBtn = document.getElementById('back-btn');
+
+    if (player1.deck.length === 0 || player2.deck.length === 0) {
+        const winner = player1.deck.length === 0 ? player2.name : player1.name;
+        resultEl.textContent = `${winner} venceu o jogo!`;
+        nextBtn.classList.add('hidden');
+        restartBtn.classList.remove('hidden');
+        backBtn.classList.remove('hidden');
+
+        renderCard('player1', player1.deck[0] || null, false);
+        renderCard('player2', player2.deck[0] || null, false);
+        return;
+    }
+
+    restartBtn.classList.add('hidden');
+    backBtn.classList.remove('hidden');
+
+    if (state.phase === 'choose') {
+        nextBtn.classList.add('hidden');
+        renderCard('player1', player1.deck[0] || null, state.turn !== 0);
+        renderCard('player2', player2.deck[0] || null, state.turn !== 1);
+    } else {
+        nextBtn.classList.remove('hidden');
+        renderCard('player1', player1.deck[0] || null, false);
+        renderCard('player2', player2.deck[0] || null, false);
     }
 }
 
-async function searchDino() {
-    const id = document.getElementById('search-id').value;
-    if (!id) return;
-    
-    try {
-        const response = await fetch(`${API_BASE}/dinos/${id}`);
-        const resultDiv = document.getElementById('search-result');
-        
-        if (response.ok) {
-            const dino = await response.json();
-            resultDiv.innerHTML = `
-                <div class="dino-card">
-                    <h3>${dino.nome}</h3>
-                    <p><strong>ID:</strong> ${dino.id_dino}</p>
-                    <p><strong>Altura:</strong> ${dino.altura}m</p>
-                    <p><strong>Comprimento:</strong> ${dino.comprimento}m</p>
-                    <p><strong>Peso:</strong> ${dino.peso}kg</p>
-                    <p><strong>Velocidade:</strong> ${dino.velocidade}</p>
-                    <p><strong>Agilidade:</strong> ${dino.agilidade}</p>
-                    <p><strong>Longevidade:</strong> ${dino.longevidade} anos</p>
-                    <p><strong>Número Mágico:</strong> ${dino.numero_magico}</p>
-                </div>
-            `;
-        } else {
-            resultDiv.innerHTML = '<p>Dino não encontrado</p>';
-        }
-    } catch (error) {
-        console.error('Erro ao buscar dino:', error);
-        document.getElementById('search-result').innerHTML = '<p>Erro ao buscar dino</p>';
+function renderCard(slotId, card, hideDefaults = false) {
+    const container = document.getElementById(`card-${slotId}`);
+    container.innerHTML = '';
+
+    if (!card) {
+        container.innerHTML = '<div class="card"><p class="muted">Sem carta</p></div>';
+        return;
     }
+
+    const cardElement = document.createElement('div');
+    cardElement.className = 'card';
+
+    if (hideDefaults) {
+        cardElement.classList.add('card-back');
+        cardElement.innerHTML = `<h3>Carta virada</h3><p class="muted">Aguardando...</p>`;
+        container.appendChild(cardElement);
+        return;
+    }
+
+    const title = document.createElement('h3');
+    title.textContent = card.nome;
+    cardElement.appendChild(title);
+
+    ATTRIBUTES.forEach((attr) => {
+        const row = document.createElement('div');
+        row.className = 'attribute';
+
+        const label = document.createElement('span');
+        label.textContent = `${attr.label}:`;
+
+        const value = document.createElement('span');
+        value.textContent = card[attr.key] ?? '—';
+
+        row.appendChild(label);
+        row.appendChild(value);
+
+        if (state.phase === 'choose' && state.players[state.turn].deck[0] === card) {
+            const btn = document.createElement('button');
+            btn.textContent = 'Desafiar';
+            btn.onclick = () => playAttribute(attr.key);
+            row.appendChild(btn);
+        }
+
+        cardElement.appendChild(row);
+    });
+
+    container.appendChild(cardElement);
+}
+
+function playAttribute(attribute) {
+    const current = state.players[state.turn];
+    const opponent = state.players[1 - state.turn];
+
+    const cardA = current.deck.shift();
+    const cardB = opponent.deck.shift();
+
+    const valueA = Number(cardA[attribute] ?? 0);
+    const valueB = Number(cardB[attribute] ?? 0);
+
+    state.pot.push(cardA, cardB);
+
+    let message;
+    let winnerIndex = null;
+
+    if (valueA > valueB) {
+        winnerIndex = state.turn;
+        message = `${current.name} venceu a rodada! (${valueA} x ${valueB})`;
+    } else if (valueB > valueA) {
+        winnerIndex = 1 - state.turn;
+        message = `${opponent.name} venceu a rodada! (${valueB} x ${valueA})`;
+    } else {
+        message = `Empate! As cartas ficam na mesa. Próxima carta serve.`;
+        state.phase = 'choose';
+        state.lastBattle = { message };
+        render();
+        return;
+    }
+
+    const winnerDeck = state.players[winnerIndex].deck;
+    winnerDeck.push(...state.pot);
+    state.pot = [];
+
+    state.lastBattle = { message };
+    state.turn = winnerIndex;
+    state.phase = 'result';
+    render();
+}
+
+function nextRound() {
+    state.phase = 'choose';
+    state.lastBattle = null;
+    render();
 }
